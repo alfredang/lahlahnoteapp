@@ -4,6 +4,8 @@ import SwiftUI
 /// website, a note on sync, and the running version.
 struct AboutView: View {
     private let websiteURL = URL(string: "https://www.tertiaryinfotech.com")!
+    private let privacyURL = URL(string: "https://www.tertiaryinfotech.com/privacy")!
+    private let termsURL = URL(string: "https://www.tertiaryinfotech.com/terms")!
 
     /// Marketing version + build without the leading "v", e.g. "1.4 (14)".
     private static var versionString: String {
@@ -18,9 +20,9 @@ struct AboutView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("NotePad")
+                        Text("LahLah Note")
                             .font(.title2.bold())
-                        Text("NotePad is a natural handwriting notebook for Apple Pencil. Write notes, sketch diagrams and flowcharts, import PDFs, and organize everything into nested notebooks.")
+                        Text("LahLah Note is a natural handwriting notebook for Apple Pencil. Write notes, sketch diagrams and flowcharts, import PDFs, and organize everything into nested notebooks.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -48,6 +50,15 @@ struct AboutView: View {
                     Text("Your notebooks sync securely through your private iCloud. Nothing is stored on our servers.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                }
+
+                Section("Legal") {
+                    Link(destination: privacyURL) {
+                        Label("Privacy Policy", systemImage: "hand.raised.fill")
+                    }
+                    Link(destination: termsURL) {
+                        Label("Terms of Use", systemImage: "doc.text.fill")
+                    }
                 }
 
                 Section {

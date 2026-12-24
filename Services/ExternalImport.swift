@@ -3,11 +3,11 @@ import SwiftData
 
 extension Notification.Name {
     /// Posted after a file arriving from outside the app (AirDrop, "Open in
-    /// NotePad", Files) is imported, so any visible dashboard can refresh.
+    /// LahLah Note", Files) is imported, so any visible dashboard can refresh.
     static let externalNotebookImported = Notification.Name("externalNotebookImported")
 }
 
-/// Handles files handed to the app from outside — AirDrop, "Open in NotePad",
+/// Handles files handed to the app from outside — AirDrop, "Open in LahLah Note",
 /// or the Files app. A `.notebook` archive is restored; a PDF is migrated into a
 /// new notebook (one annotatable page per PDF page).
 @MainActor

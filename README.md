@@ -1,4 +1,4 @@
-# NotePad — Native Apple Note-Taking App
+# LahLah Note — Native Apple Note-Taking App
 
 A clean, native note-taking app optimized for Apple Pencil, with a
 **GoodNotes-style** editor: a compact horizontal tool bar, combinable paper
@@ -7,23 +7,24 @@ annotation, and notebook organization with tags — all synced across devices vi
 iCloud. **Universal**: edit on iPad with the Apple Pencil, and **review your
 notes on iPhone and Mac** (view-only, so they can't be altered by accident).
 
-Published on the App Store as **Tertiary NotePad**, by **Tertiary Infotech
-Academy Pte Ltd**.
+Published on the App Store by **Tertiary Infotech Academy Pte Ltd**. LahLah Note was
+called **Tertiary NotePad** before version 1.7. There is also an
+[Android app](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.handwritingnotepadapp).
 
-![Build](https://github.com/alfredang/notepadapp/actions/workflows/build.yml/badge.svg)
+![Build](https://github.com/alfredang/lahlahnoteapp/actions/workflows/build.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2018%2B%20%7C%20macOS-blue)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 
 <p align="center">
-  <a href="https://apps.apple.com/us/app/tertiary-notepad/id6779909944">
+  <a href="https://apps.apple.com/app/id6779909944">
     <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="48" />
   </a>
 </p>
 
 <p align="center">
-  📱 <a href="https://apps.apple.com/us/app/tertiary-notepad/id6779909944"><strong>Download on the App Store</strong></a>
+  📱 <a href="https://apps.apple.com/app/id6779909944"><strong>Download on the App Store</strong></a>
   &nbsp;·&nbsp;
-  💻 <a href="https://github.com/alfredang/notepadapp"><strong>Source on GitHub</strong></a>
+  💻 <a href="https://github.com/alfredang/lahlahnoteapp"><strong>Source on GitHub</strong></a>
 </p>
 
 <p align="center">
@@ -33,7 +34,7 @@ Academy Pte Ltd**.
 </p>
 
 <p align="center">
-  <sub>Screenshots from the <a href="https://apps.apple.com/us/app/tertiary-notepad/id6779909944">App Store listing</a>.</sub>
+  <sub>Screenshots from the <a href="https://apps.apple.com/app/id6779909944">App Store listing</a>.</sub>
 </p>
 
 ## Features
@@ -108,7 +109,7 @@ Academy Pte Ltd**.
 - **Migrate from other apps** — import notes from **GoodNotes**, **Notability**,
   **Apple Notes**, or any **PDF** (via Files / iCloud Drive): each becomes a new
   notebook with one annotatable page per page. Files shared via **AirDrop** or
-  "Open in NotePad" import automatically.
+  "Open in LahLah Note" import automatically.
 - **Insert image** — paste an image from the clipboard onto a page and annotate
   on top of it.
 - **PDF annotation** — import a PDF as annotatable pages and mark it up.

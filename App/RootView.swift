@@ -34,7 +34,7 @@ struct RootView: View {
         .onChange(of: settingsRecords.map(\.updatedAt)) { _, _ in
             syncSettingsToLocalDefaults()
         }
-        // Files handed in via AirDrop, "Open in NotePad", or the Files app.
+        // Files handed in via AirDrop, "Open in LahLah Note", or the Files app.
         .onOpenURL { url in
             ExternalImport.handle(url: url, context: modelContext)
         }

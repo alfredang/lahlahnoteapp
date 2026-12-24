@@ -50,7 +50,7 @@ struct FeedbackView: View {
     /// Opens WhatsApp with a pre-filled message. Falls back to the wa.me web link
     /// if the WhatsApp app isn't installed.
     private func openWhatsApp() {
-        let message = "Hi NotePad team, I'd like to share some feedback about the app:"
+        let message = "Hi LahLah Note team, I'd like to share some feedback about the app:"
         let encoded = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         if let appURL = URL(string: "whatsapp://send?phone=\(whatsAppNumber)&text=\(encoded)") {
             openURL(appURL) { accepted in

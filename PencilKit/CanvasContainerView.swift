@@ -222,13 +222,27 @@ struct CanvasContainerView: UIViewRepresentable {
         /// On open, fit the page to the full width and show the top of the first
         /// page. On rotation / resize, re-fit if the user hasn't manually zoomed.
         func handleBoundsChange() {
-            guard let scrollView, let fit = fitWidthScale() else { return }
+            guard let scrollView, fitWidthScale() != nil else { return }
+            // Lay the page stack out first so `contentSize` is up to date. Without
+            // this, the very first fit can run against a zero-size stack: centering
+            // then computes insets of half the viewport and shoves the page into
+            // the bottom-right corner — where it stays, since the fit gets latched.
+            scrollView.layoutIfNeeded()
             if !didInitialFit {
                 applyFit()
                 scrollToTop()
+                guard scrollView.contentSize.width > 1 else {
+                    // Layout hasn't produced a content size yet — retry next runloop
+                    // instead of latching a fit computed against an empty stack.
+                    DispatchQueue.main.async { [weak self] in self?.handleBoundsChange() }
+                    return
+                }
                 didInitialFit = true
-                autoFitScale = fit
-            } else if !editor.isLocked, abs(scrollView.zoomScale - autoFitScale) < 0.02 {
+                autoFitScale = scrollView.zoomScale
+            } else if editor.isLocked || abs(scrollView.zoomScale - autoFitScale) < 0.02 {
+                // A locked page always stays fit to the full width; an unlocked page
+                // re-fits only while still at the auto-fit zoom (don't fight a manual
+                // zoom the user chose).
                 applyFit()
                 autoFitScale = scrollView.zoomScale
             }
@@ -261,6 +275,9 @@ struct CanvasContainerView: UIViewRepresentable {
         private func applyFit() {
             guard let scrollView, let scale = fitWidthScale() else { return }
             scrollView.setZoomScale(scale, animated: false)
+            // Force the new zoom to settle so `contentSize` reflects it before we
+            // center — otherwise centering reads the pre-zoom size and mis-insets.
+            scrollView.layoutIfNeeded()
             editor.zoomScale = scale
             centerContent()
         }

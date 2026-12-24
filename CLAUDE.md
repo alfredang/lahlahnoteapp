@@ -4,7 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-NotePad — a native **iPad-only** (iPadOS 18+) note-taking app for Apple Pencil. SwiftUI + PencilKit + PDFKit, SwiftData persistence, Swift 6 with **complete strict concurrency** and `@MainActor` isolation throughout. MVVM + Repository pattern.
+LahLah Note — a native **iPad-only** (iPadOS 18+) note-taking app for Apple Pencil. SwiftUI + PencilKit + PDFKit, SwiftData persistence, Swift 6 with **complete strict concurrency** and `@MainActor` isolation throughout. MVVM + Repository pattern.
+
+**Renamed from NotePad to LahLah Note** (1.7, 25 Dec 2026): only what people see changed. Keep the bundle
+ID `com.tertiaryinfotech.notepadapp`, the iCloud container `iCloud.com.tertiaryinfotech.notepadapp`, the
+`.notebook` file type and the Xcode target name `NotePadApp`: changing any of them cuts people off from
+their notes. The app icon is the LahLah family icon, drawn with `swift scripts/icon/make_icon.swift`, which
+also writes the Android launcher and Google Play art; edit the script, not the PNGs. The Android app is in
+`../../Android/lahlahnoteapp`.
+
+**Pushing to `main` builds and submits a release** (`.github/workflows/ios-release.yml`) unless the commit
+message contains `[skip ci]`. Use it when the version was already submitted from this Mac.
 
 ## Build & run
 
@@ -28,15 +38,18 @@ Build + run on a booted simulator (iPad — `TARGETED_DEVICE_FAMILY` is iPad-onl
 xcodebuild -project NotePadApp.xcodeproj -scheme NotePadApp -configuration Debug \
   -destination 'id=<SIMULATOR_UDID>' -derivedDataPath /tmp/dd build
 xcrun simctl install <UDID> /tmp/dd/Build/Products/Debug-iphonesimulator/NotePadApp.app
-xcrun simctl launch <UDID> com.notepad.app
+xcrun simctl launch <UDID> com.tertiaryinfotech.notepadapp
 ```
+
+Do not pass `CODE_SIGNING_ALLOWED=NO` for a simulator build you want to run: without the iCloud entitlement
+CloudKit ends the app at launch.
 
 There is **no test target** (`testTargets: []`). CI (`.github/workflows/build.yml`) only compiles for the iOS Simulator on every push/PR to `main`.
 
 ## Persistence & iCloud sync
 
 - Three SwiftData `@Model`s: `Notebook` (self-referential parent/children nesting), `Page`, and `AudioNote` (voice memos). The single `ModelContainer` is created in [App/NotePadApp.swift](App/NotePadApp.swift) and injected via `.modelContainer`; register every new model in its `Schema([...])`.
-- The store is **CloudKit-backed** (`cloudKitDatabase: .private("iCloud.com.notepad.app")`) — notebooks and pages auto-sync to the user's private iCloud DB. This imposes hard schema rules that are easy to break: **no `@Attribute(.unique)`**, every attribute must have a default value, and **every relationship must be optional** (that's why `Notebook.pages` / `Notebook.children` are `[Page]?` / `[Notebook]?`). Violating any of these makes the container fail to load and the app `fatalError`s at launch. Read array relationships through the non-optional `orderedPages` / `orderedChildren` accessors rather than touching the optionals directly.
+- The store is **CloudKit-backed** (`cloudKitDatabase: .private("iCloud.com.tertiaryinfotech.notepadapp")`) — notebooks and pages auto-sync to the user's private iCloud DB. This imposes hard schema rules that are easy to break: **no `@Attribute(.unique)`**, every attribute must have a default value, and **every relationship must be optional** (that's why `Notebook.pages` / `Notebook.children` are `[Page]?` / `[Notebook]?`). Violating any of these makes the container fail to load and the app `fatalError`s at launch. Read array relationships through the non-optional `orderedPages` / `orderedChildren` accessors rather than touching the optionals directly.
 - CloudKit requires the iCloud entitlements in [App/NotePadApp.entitlements](App/NotePadApp.entitlements) and the `remote-notification` background mode in `Info.plist`; signing is Automatic (team selected in Xcode).
 
 ## Architecture

@@ -1,11 +1,16 @@
 # Changelog
 
-All notable changes to NotePad are documented here. The release pipeline
+All notable changes to LahLah Note (NotePad before 1.7) are documented here. The release pipeline
 (`.github/workflows/ios-release.yml`) reads the section matching the version
 being submitted — falling back to `[Unreleased]` — and sets it as the App
 Store "What's New" text. Use `## [x.y]` headers and `- ` bullet lines.
 
 ## [Unreleased]
+
+## [1.7]
+
+- NotePad is now LahLah Note, with a new app icon. Your notebooks, iCloud sync and settings stay exactly as they were.
+- Privacy Policy and Terms of Use are now one tap away on the About page.
 
 ## [1.6]
 

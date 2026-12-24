@@ -187,7 +187,7 @@ struct DashboardView: View {
                 viewModel.importPDF(from: url)
             }
         }
-        // A file imported elsewhere (AirDrop / Open in NotePad) → refresh the list.
+        // A file imported elsewhere (AirDrop / Open in LahLah Note) → refresh the list.
         .onReceive(NotificationCenter.default.publisher(for: .externalNotebookImported)) { _ in
             viewModel.reload()
         }
@@ -305,7 +305,7 @@ struct DashboardView: View {
                         }
                     }
                     Section {
-                        Label("Tip: AirDrop a PDF or .notebook to this iPad and choose NotePad to import.",
+                        Label("Tip: AirDrop a PDF or .notebook to this iPad and choose LahLah Note to import.",
                               systemImage: "dot.radiowaves.left.and.right")
                     }
                 } label: {
