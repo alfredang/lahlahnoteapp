@@ -38,9 +38,9 @@ struct CanvasContainerView: UIViewRepresentable {
         scrollView.onBoundsChange = { [weak coordinator = context.coordinator] _ in
             coordinator?.handleBoundsChange()
         }
-        // Canvas surround adapts to light/dark mode (light gray vs near-black),
+        // Canvas surround adapts to light/dark mode (warm paper vs warm charcoal),
         // while the page paper and ink stay literal (see PageContainerView).
-        scrollView.backgroundColor = .systemGroupedBackground
+        scrollView.backgroundColor = Brand.sandUI
         scrollView.minimumZoomScale = 0.15
         scrollView.maximumZoomScale = 5.0
         scrollView.delegate = context.coordinator

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsRecords: [AppSettings]
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue
     private let defaultPatterns: [PaperPattern] = [.blank, .grid, .lined]
 
     private var settings: AppSettings {
@@ -18,59 +19,74 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Apple Pencil") {
-                    Toggle("Allow finger drawing", isOn: settingBinding(\.allowsFingerDrawing))
-                    Text("When off, fingers pan and zoom while Apple Pencil draws.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Picker("Double-tap Pencil", selection: settingBinding(\.pencilDoubleTapActionRaw)) {
-                        ForEach(PencilDoubleTapAction.allCases) { action in
-                            Text(action.title).tag(action.rawValue)
+                Group {
+                    Section("Appearance") {
+                        Picker("Theme", selection: $appearance) {
+                            ForEach(AppAppearance.allCases) { choice in
+                                Text(choice.title).tag(choice)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        Text("System follows your device. Your pages keep their own paper colour.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Section("Apple Pencil") {
+                        Toggle("Allow finger drawing", isOn: settingBinding(\.allowsFingerDrawing))
+                        Text("When off, fingers pan and zoom while Apple Pencil draws.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Picker("Double-tap Pencil", selection: settingBinding(\.pencilDoubleTapActionRaw)) {
+                            ForEach(PencilDoubleTapAction.allCases) { action in
+                                Text(action.title).tag(action.rawValue)
+                            }
+                        }
+                        Text("Choose what a double-tap (or squeeze) on your Apple Pencil does.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Section("Defaults") {
+                        Picker("Default pen width", selection: settingBinding(\.defaultPenWidth)) {
+                            ForEach(ToolDefaults.penSizes, id: \.self) { size in
+                                Text("\(Int(size)) px").tag(Double(size))
+                            }
+                        }
+                        Picker("Default eraser size", selection: settingBinding(\.defaultEraserWidth)) {
+                            ForEach(ToolDefaults.eraserSizes, id: \.self) { size in
+                                Text("\(Int(size)) px").tag(Double(size))
+                            }
+                        }
+                        Toggle("Show page numbers", isOn: settingBinding(\.showPageNumbers))
+                        Toggle("Show date and time stamp", isOn: settingBinding(\.showDateTimeStamp))
+                    }
+                    Section("Default Template") {
+                        Text("Applied to new notebooks. Existing notebooks keep their template.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Picker("Mode", selection: settingBinding(\.defaultPaperLayoutRaw)) {
+                            ForEach(PaperLayout.allCases) { layout in
+                                Text(layout.displayName).tag(layout.rawValue)
+                            }
+                        }
+                        Picker("Surface", selection: settingBinding(\.defaultPaperSurfaceRaw)) {
+                            ForEach(PaperSurface.allCases) { surface in
+                                Text(surface.displayName).tag(surface.rawValue)
+                            }
+                        }
+                        Picker("Pattern", selection: settingBinding(\.defaultPaperPatternRaw)) {
+                            ForEach(defaultPatterns) { pattern in
+                                Text(pattern.displayName).tag(pattern.rawValue)
+                            }
                         }
                     }
-                    Text("Choose what a double-tap (or squeeze) on your Apple Pencil does.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Section("About") {
+                        LabeledContent("Version", value: appVersion)
+                        LabeledContent("Platform", value: "iPadOS 18+")
+                    }
                 }
-                Section("Defaults") {
-                    Picker("Default pen width", selection: settingBinding(\.defaultPenWidth)) {
-                        ForEach(ToolDefaults.penSizes, id: \.self) { size in
-                            Text("\(Int(size)) px").tag(Double(size))
-                        }
-                    }
-                    Picker("Default eraser size", selection: settingBinding(\.defaultEraserWidth)) {
-                        ForEach(ToolDefaults.eraserSizes, id: \.self) { size in
-                            Text("\(Int(size)) px").tag(Double(size))
-                        }
-                    }
-                    Toggle("Show page numbers", isOn: settingBinding(\.showPageNumbers))
-                    Toggle("Show date and time stamp", isOn: settingBinding(\.showDateTimeStamp))
-                }
-                Section("Default Template") {
-                    Text("Applied to new notebooks. Existing notebooks keep their template.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Picker("Mode", selection: settingBinding(\.defaultPaperLayoutRaw)) {
-                        ForEach(PaperLayout.allCases) { layout in
-                            Text(layout.displayName).tag(layout.rawValue)
-                        }
-                    }
-                    Picker("Surface", selection: settingBinding(\.defaultPaperSurfaceRaw)) {
-                        ForEach(PaperSurface.allCases) { surface in
-                            Text(surface.displayName).tag(surface.rawValue)
-                        }
-                    }
-                    Picker("Pattern", selection: settingBinding(\.defaultPaperPatternRaw)) {
-                        ForEach(defaultPatterns) { pattern in
-                            Text(pattern.displayName).tag(pattern.rawValue)
-                        }
-                    }
-                }
-                Section("About") {
-                    LabeledContent("Version", value: appVersion)
-                    LabeledContent("Platform", value: "iPadOS 18+")
-                }
+                .listRowBackground(Brand.card)
             }
+            .brandBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

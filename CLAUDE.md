@@ -44,6 +44,17 @@ xcrun simctl launch <UDID> com.tertiaryinfotech.notepadapp
 Do not pass `CODE_SIGNING_ALLOWED=NO` for a simulator build you want to run: without the iCloud entitlement
 CloudKit ends the app at launch.
 
+**Installing on a real iPad or iPhone that holds notes:** never install the plain Debug build. It uses the
+Development iCloud environment, and CloudKit clears the local notes when its account or environment does not
+match. Build Release with signing off, then sign it with the "LahLah Note Dev" profile and
+`App/NotePadApp.DeviceTest.entitlements` (git-ignored; Production iCloud). Back up first with
+`xcrun devicectl device copy from --domain-type appDataContainer`.
+
+**App Store build from this Mac:** `ExportOptions.plist` belongs to CI; do not change it. Locally, archive with
+`CODE_SIGNING_ALLOWED=NO`, ad-hoc sign the archived app with Production iCloud and push entitlements, then export
+with the "LahLah Note App Store" profile, the distribution certificate by SHA-1 and
+`iCloudContainerEnvironment` = `Production` (see the `asc-api-submit` skill). Check the exported app says Production.
+
 There is **no test target** (`testTargets: []`). CI (`.github/workflows/build.yml`) only compiles for the iOS Simulator on every push/PR to `main`.
 
 ## Persistence & iCloud sync
@@ -72,6 +83,14 @@ The editor stacks two independent layers per page and resolves a three-way gestu
 - **Layer 2 — vector overlay**: `ShapeOverlayView` renders shapes + flowchart connectors from `[CanvasItem]` (JSON-encoded into `Page.shapesData`; access via the `Page.items` computed property). `CanvasItem`/`ShapeKind` ([Models/Shape.swift](Models/Shape.swift)) is a plain `Codable` model — **not** SwiftData. Shapes use `frame`; line-like items use `start`/`end`; flowchart connectors bind to node ids and re-route when a node moves. Colors are stored as `RGBAColor` (SwiftUI/UIColor aren't `Codable`).
 - **`EditorViewModel`** holds tool-palette state and resolves the active `PKTool` via its `pkTool`/`drawingPolicy` computed properties. **`CanvasController`** ([ViewModels/CanvasController.swift](ViewModels/CanvasController.swift)) is a closure-bag bridge letting SwiftUI toolbar buttons invoke imperative actions (delete/duplicate selection, undo/redo, zoom, scroll-to-page) on the UIKit canvas.
 - **`AutoSaveService`** debounces edits (~0.4s) into a single `context.save()`, with an immediate `saveNow()` on editor exit/background. There is no save button.
+
+## Look (LahLah family)
+
+- Colours are the `Brand` tokens in [App/Theme.swift](App/Theme.swift), each with a light and a dark value; the light
+  ones match LahLah Voice (`Apps/Shared/Brand.swift`). The ember accent is the asset catalog's `AccentColor`.
+  Screens call `.brandBackground()`, and list rows need `.listRowBackground(Brand.card)` to show in dark mode.
+- Theme choice (Light, the default, Dark or System) is `AppAppearance`, applied to the window by `WindowAppearance`.
+  It lives in `UserDefaults`, not `AppSettings`: a new synced field needs a CloudKit Production schema deploy.
 
 ## Conventions
 

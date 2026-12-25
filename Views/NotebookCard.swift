@@ -62,17 +62,14 @@ struct NotebookCard: View {
                 }
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Brand.muted)
 
             Text("Updated \(notebook.updatedAt.relativeDescription)")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Brand.muted)
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.cardCornerRadius)
-                .fill(Color(.secondarySystemBackground))
-        )
+        .brandCard()
         .contextMenu {
             Button { onOpen() } label: { Label("Open", systemImage: "book") }
             Button { onToggleFavorite() } label: {

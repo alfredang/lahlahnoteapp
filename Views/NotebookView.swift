@@ -227,7 +227,7 @@ struct NotebookView: View {
         .font(.system(size: 18))
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Rectangle().fill(.bar).ignoresSafeArea(edges: .top))
+        .background(Rectangle().fill(Brand.panel).ignoresSafeArea(edges: .top))
     }
 
     /// Export — the share sheet includes AirDrop; also offers the iCloud copy-link.

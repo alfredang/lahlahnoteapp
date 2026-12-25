@@ -46,6 +46,8 @@ struct ExportSheet: View {
                     ProgressView("Preparing…")
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .brandBackground()
             .navigationTitle("Export")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

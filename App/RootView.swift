@@ -7,6 +7,7 @@ import SwiftData
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsRecords: [AppSettings]
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue
 
     var body: some View {
         TabView {
@@ -25,6 +26,7 @@ struct RootView: View {
             AboutView()
                 .tabItem { tabLabel("About", "info.circle") }
         }
+        .background(WindowAppearance(appearance: appearance))
         .task {
             syncSettingsToLocalDefaults()
             // Pay PencilKit's one-time engine start-up cost now so the first

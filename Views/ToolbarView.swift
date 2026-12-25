@@ -32,7 +32,7 @@ struct ToolbarView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemBackground))
+        .background(Brand.panel)
         .overlay(alignment: .bottom) { Divider() }
     }
 

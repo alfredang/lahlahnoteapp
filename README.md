@@ -28,9 +28,11 @@ called **Tertiary NotePad** before version 1.7. There is also an
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/appstore-1.png" alt="Write naturally with Apple Pencil — flowchart, sticky note and tool palette" width="30%" />
+  <img src="docs/screenshots/appstore-1.png" alt="Write naturally: handwriting and a diagram on lined paper, with the tool bar" width="30%" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/appstore-2.png" alt="Organize every notebook — dashboard grid" width="30%" />
+  <img src="docs/screenshots/appstore-2.png" alt="All your notebooks on iPad, with live covers and tags" width="30%" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/appstore-3.png" alt="The two-column notebook gallery on iPhone" width="19%" />
 </p>
 
 <p align="center">
@@ -75,8 +77,9 @@ called **Tertiary NotePad** before version 1.7. There is also an
   resize live and the view re-fits.
 - Templates apply **notebook-wide**; switching surface recolors existing ink
   (dark ink ⇄ white chalk) and new pages inherit the template.
-- **Adaptive light/dark** — ink renders literally on the page (and in
-  thumbnails), while chrome and the canvas surround follow the system theme.
+- **Light, Dark or System theme** — chosen in Settings; Light is the default. Ink
+  renders literally on the page (and in thumbnails) whichever theme you use.
+- **LahLah family look** — warm paper, dark ink and an ember accent.
 - **Page footer** — "Page N · date & time" at the bottom-right (toggleable).
 
 ### Pages
@@ -93,8 +96,9 @@ called **Tertiary NotePad** before version 1.7. There is also an
 
 ### Organization & sync
 - **Bottom navigation** — a tab bar with **Notebooks**, **Favorites** (starred
-  notebooks), **Feedback** (message support on WhatsApp), and **About**.
-- **Dashboard** — grid of notebooks with live cover thumbnail, page count,
+  notebooks), **Feedback** (write a title and message, then send it on WhatsApp), and
+  **About**.
+- **Dashboard** — grid of notebooks (two columns on iPhone) with live cover thumbnail, page count,
   dates, instant search (incl. handwriting), and sort.
 - **Favorites** — star any notebook from its card to pin it in the Favorites tab.
 - **Tags** — assign multiple tags (e.g. Physics, Math, Computing) to a notebook;

@@ -1,63 +1,98 @@
 import SwiftUI
 
-/// Feedback tab: an inset-grouped list with a short intro and a WhatsApp row
-/// that opens a pre-filled chat with the support number.
+/// Feedback tab: a Title + Message form whose "Send via WhatsApp" button opens a
+/// chat with the support number, already filled in.
 struct FeedbackView: View {
     @Environment(\.openURL) private var openURL
 
-    /// Support WhatsApp number in international format (no "+" or spaces).
+    /// +65 8866 6375, in the form wa.me expects (no "+" or spaces).
     private let whatsAppNumber = "6588666375"
-    /// Human-readable form shown on screen.
-    private let displayNumber = "+65 8866 6375"
+
+    @State private var title = ""
+    @State private var message = ""
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case title, message }
+
+    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedMessage: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSend: Bool { !trimmedTitle.isEmpty || !trimmedMessage.isEmpty }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Send Feedback")
-                            .font(.title2.bold())
-                        Text("Found a bug or have an idea for a new feature? Message us on WhatsApp and we'll take a look.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 6)
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    Text("We'd love your feedback on LahLah Note. Send it over WhatsApp and we'll get back to you.")
+                        .font(.subheadline)
+                        .foregroundStyle(Brand.muted)
 
-                Section("WhatsApp") {
-                    Button {
-                        openWhatsApp()
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Message us on WhatsApp")
-                                Text(displayNumber)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .foregroundStyle(.tint)
-                        }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Title").font(.headline)
+                        TextField("Title", text: $title, prompt: Text("e.g. Feature request"))
+                            .focused($focusedField, equals: .title)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .message }
+                            .padding(14)
+                            .brandCard()
                     }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Message").font(.headline)
+                        TextEditor(text: $message)
+                            .focused($focusedField, equals: .message)
+                            .scrollContentBackground(.hidden)
+                            .frame(height: 200)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .overlay(alignment: .topLeading) {
+                                if message.isEmpty {
+                                    Text("Your message…")
+                                        .foregroundStyle(Color(.placeholderText))
+                                        .padding(14)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .brandCard()
+                            .accessibilityLabel("Message")
+                    }
+
+                    Button(action: send) {
+                        Label("Send via WhatsApp", systemImage: "paperplane.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(InkButtonStyle())
+                    .disabled(!canSend)
+                }
+                .padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .brandBackground()
+            .navigationTitle("Feedback")
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focusedField = nil }
                 }
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Feedback")
         }
     }
 
-    /// Opens WhatsApp with a pre-filled message. Falls back to the wa.me web link
-    /// if the WhatsApp app isn't installed.
-    private func openWhatsApp() {
-        let message = "Hi LahLah Note team, I'd like to share some feedback about the app:"
-        let encoded = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        if let appURL = URL(string: "whatsapp://send?phone=\(whatsAppNumber)&text=\(encoded)") {
-            openURL(appURL) { accepted in
-                if !accepted, let webURL = URL(string: "https://wa.me/\(whatsAppNumber)?text=\(encoded)") {
-                    openURL(webURL)
-                }
-            }
-        }
+    /// Opens WhatsApp through its wa.me link, which works with or without the app.
+    /// The text stays in the form in case the person comes back without sending.
+    private func send() {
+        focusedField = nil
+        var text = "LahLah Note feedback\n"
+        if !trimmedTitle.isEmpty { text += "*\(trimmedTitle)*\n" }
+        text += trimmedMessage
+
+        var link = URLComponents()
+        link.scheme = "https"
+        link.host = "wa.me"
+        link.path = "/\(whatsAppNumber)"
+        // URLComponents leaves "+" as is, and WhatsApp would read it as a space.
+        link.queryItems = [URLQueryItem(name: "text", value: text)]
+        link.percentEncodedQuery = link.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        if let url = link.url { openURL(url) }
     }
 }

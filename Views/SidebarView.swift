@@ -29,7 +29,7 @@ struct SidebarView: View {
         }
         .frame(width: inSheet ? nil : 132)
         .frame(maxWidth: inSheet ? .infinity : nil)
-        .background(Color(.secondarySystemBackground))
+        .background(Brand.panel)
     }
 
     private var header: some View {

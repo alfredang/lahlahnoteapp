@@ -25,44 +25,48 @@ struct TagEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Tags") {
-                    if tags.isEmpty {
-                        Text("No tags yet").foregroundStyle(.secondary)
-                    }
-                    ForEach(tags, id: \.self) { tag in
+                Group {
+                    Section("Tags") {
+                        if tags.isEmpty {
+                            Text("No tags yet").foregroundStyle(.secondary)
+                        }
+                        ForEach(tags, id: \.self) { tag in
+                            HStack {
+                                Label(tag, systemImage: "tag")
+                                Spacer()
+                                Button(role: .destructive) {
+                                    tags.removeAll { $0 == tag }
+                                } label: {
+                                    Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Remove \(tag)")
+                            }
+                        }
                         HStack {
-                            Label(tag, systemImage: "tag")
-                            Spacer()
-                            Button(role: .destructive) {
-                                tags.removeAll { $0 == tag }
-                            } label: {
-                                Image(systemName: "minus.circle.fill").foregroundStyle(.red)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(tag)")
+                            TextField("Add a tag", text: $newTag)
+                                .submitLabel(.done)
+                                .onSubmit(addTag)
+                            Button("Add", action: addTag)
+                                .disabled(newTag.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
-                    HStack {
-                        TextField("Add a tag", text: $newTag)
-                            .submitLabel(.done)
-                            .onSubmit(addTag)
-                        Button("Add", action: addTag)
-                            .disabled(newTag.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
 
-                if !unusedSuggestions.isEmpty {
-                    Section("Suggestions") {
-                        ForEach(unusedSuggestions, id: \.self) { tag in
-                            Button {
-                                tags.append(tag)
-                            } label: {
-                                Label(tag, systemImage: "plus")
+                    if !unusedSuggestions.isEmpty {
+                        Section("Suggestions") {
+                            ForEach(unusedSuggestions, id: \.self) { tag in
+                                Button {
+                                    tags.append(tag)
+                                } label: {
+                                    Label(tag, systemImage: "plus")
+                                }
                             }
                         }
                     }
                 }
+                .listRowBackground(Brand.card)
             }
+            .brandBackground()
             .navigationTitle("Tags · \(title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

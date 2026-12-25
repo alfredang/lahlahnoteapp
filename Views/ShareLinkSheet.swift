@@ -37,6 +37,8 @@ struct ShareLinkSheet: View {
                     ProgressView("Creating share link…")
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .brandBackground()
             .navigationTitle("Share a Copy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

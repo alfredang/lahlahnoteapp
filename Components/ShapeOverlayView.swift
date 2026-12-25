@@ -94,6 +94,9 @@ final class ShapeOverlayView: UIView {
     /// The currently presented selection edit popover, so it can be dismissed.
     private weak var editPopover: UIViewController?
 
+    /// Selection outlines and handles: the brand ember, readable on paper and blackboard.
+    private static let selectionColor = UIColor(Brand.ember)
+
     /// Applies a color picked from the system color wheel to the active selection.
     private var pendingColorApply: ((RGBAColor) -> Void)?
 
@@ -383,7 +386,7 @@ final class ShapeOverlayView: UIView {
         // Dashed box around a lasso-selected handwriting group.
         if let r = inkSelectionRect {
             ctx.saveGState()
-            ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+            ctx.setStrokeColor(Self.selectionColor.cgColor)
             ctx.setLineWidth(1.5)
             ctx.setLineDash(phase: 0, lengths: [6, 4])
             ctx.stroke(r.insetBy(dx: -6, dy: -6))
@@ -392,7 +395,7 @@ final class ShapeOverlayView: UIView {
 
         if case .lasso = dragMode, lassoPoints.count > 1 {
             ctx.saveGState()
-            ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+            ctx.setStrokeColor(Self.selectionColor.cgColor)
             ctx.setLineWidth(1.5)
             ctx.setLineDash(phase: 0, lengths: [6, 4])
             ctx.beginPath()
@@ -406,7 +409,7 @@ final class ShapeOverlayView: UIView {
     /// Dashed outline (no handles) for one member of a multi-selection.
     private func drawGroupSelection(box: CGRect, in ctx: CGContext) {
         ctx.saveGState()
-        ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+        ctx.setStrokeColor(Self.selectionColor.cgColor)
         ctx.setLineWidth(1)
         ctx.setLineDash(phase: 0, lengths: [4, 3])
         ctx.stroke(box.insetBy(dx: -4, dy: -4))
@@ -424,14 +427,14 @@ final class ShapeOverlayView: UIView {
 
     private func drawSelection(for item: CanvasItem, in ctx: CGContext) {
         ctx.saveGState()
-        ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+        ctx.setStrokeColor(Self.selectionColor.cgColor)
         ctx.setLineWidth(1)
         ctx.setLineDash(phase: 0, lengths: [4, 3])
         ctx.stroke(item.frame.insetBy(dx: -4, dy: -4))
         ctx.setLineDash(phase: 0, lengths: [])
         for handle in handleRects(for: item) {
             ctx.setFillColor(UIColor.white.cgColor)
-            ctx.setStrokeColor(UIColor.systemBlue.cgColor)
+            ctx.setStrokeColor(Self.selectionColor.cgColor)
             ctx.fillEllipse(in: handle)
             ctx.strokeEllipse(in: handle)
         }

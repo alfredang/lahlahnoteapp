@@ -22,14 +22,18 @@ struct AudioNotesView: View {
                     )
                 } else {
                     List {
-                        ForEach(notebook.orderedAudioNotes) { note in
-                            row(note)
+                        Group {
+                            ForEach(notebook.orderedAudioNotes) { note in
+                                row(note)
+                            }
+                            .onDelete(perform: delete)
                         }
-                        .onDelete(perform: delete)
+                        .listRowBackground(Brand.card)
                     }
                 }
             }
             .safeAreaInset(edge: .bottom) { recordBar }
+            .brandBackground()
             .navigationTitle("Voice Memos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

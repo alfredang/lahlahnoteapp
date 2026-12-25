@@ -7,6 +7,13 @@ Store "What's New" text. Use `## [x.y]` headers and `- ` bullet lines.
 
 ## [Unreleased]
 
+## [1.8]
+
+- A new look in the LahLah family style: warm paper, dark ink and an ember accent, in light and dark.
+- Choose your theme in Settings: Light (the default), Dark or System.
+- iPhone shows your notebooks in two columns, so you see more at a glance.
+- Write your feedback in the app, then send it to us on WhatsApp.
+
 ## [1.7]
 
 - NotePad is now LahLah Note, with a new app icon. Your notebooks, iCloud sync and settings stay exactly as they were.

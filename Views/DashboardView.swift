@@ -45,12 +45,27 @@ struct DashboardView: View {
 
     private let title: String
 
-    init(viewModel: DashboardViewModel, title: String = "Notebooks") {
+    init(viewModel: DashboardViewModel, title: String = Self.homeTitle) {
         _viewModel = State(initialValue: viewModel)
         self.title = title
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: 20)]
+    @Environment(\.horizontalSizeClass) private var hSizeClass
+    @Environment(\.verticalSizeClass) private var vSizeClass
+
+    /// iPhone held upright: always two columns. Everything else fits as many as it can.
+    private var isPhonePortrait: Bool { hSizeClass == .compact && vSizeClass == .regular }
+
+    private var columns: [GridItem] {
+        isPhonePortrait
+            ? Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 2)
+            : [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: 20, alignment: .top)]
+    }
+
+    /// The Notebooks tab goes without a heading: the tab bar already names it.
+    /// Favorites and sub-notebook folders keep theirs.
+    private var showsTitle: Bool { title != Self.homeTitle }
+    private static let homeTitle = "Notebooks"
 
     /// Marketing version + build, shown in the footer so the running version is
     /// visible at a glance (e.g. "v1.4 (9)").
@@ -64,7 +79,8 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack(path: $path) {
             content
-                .navigationTitle(title)
+                .navigationTitle(showsTitle ? title : "")
+                .navigationBarTitleDisplayMode(showsTitle ? .automatic : .inline)
                 // Hide the app tab bar the moment we navigate into a notebook/folder
                 // (in sync with the push) so it doesn't flash then vanish — the
                 // editor also pins it hidden, keeping it gone for the whole stack.
@@ -86,7 +102,7 @@ struct DashboardView: View {
             if viewModel.filteredNotebooks.isEmpty {
                 emptyState
             } else {
-                LazyVGrid(columns: columns, spacing: 24) {
+                LazyVGrid(columns: columns, spacing: isPhonePortrait ? 14 : 24) {
                     ForEach(viewModel.filteredNotebooks) { notebook in
                         NotebookCard(
                             notebook: notebook,
@@ -107,9 +123,10 @@ struct DashboardView: View {
                         )
                     }
                 }
-                .padding(24)
+                .padding(isPhonePortrait ? 16 : 24)
             }
         }
+        .brandBackground()
         .searchable(text: $viewModel.searchText, prompt: "Search notebooks & handwriting")
         .toolbar { toolbarContent }
         .overlay(alignment: .bottom) { syncToast }
@@ -388,11 +405,15 @@ private struct NewNotebookSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Notebook name", text: $name)
-                    .focused($focused)
-                    .submitLabel(.done)
-                    .onSubmit { if !trimmed.isEmpty { onCreate() } }
+                Group {
+                    TextField("Notebook name", text: $name)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { if !trimmed.isEmpty { onCreate() } }
+                }
+                .listRowBackground(Brand.card)
             }
+            .brandBackground()
             .navigationTitle("New Notebook")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

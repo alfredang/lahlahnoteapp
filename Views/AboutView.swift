@@ -18,59 +18,66 @@ struct AboutView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("LahLah Note")
-                            .font(.title2.bold())
-                        Text("LahLah Note is a natural handwriting notebook for Apple Pencil. Write notes, sketch diagrams and flowcharts, import PDFs, and organize everything into nested notebooks.")
+                Group {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 14) {
+                                LahLahMark()
+                                Text("LahLah Note")
+                                    .font(.title2.bold())
+                            }
+                            Text("LahLah Note is a natural handwriting notebook for Apple Pencil. Write notes, sketch diagrams and flowcharts, import PDFs, and organize everything into nested notebooks.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 6)
+                    }
+
+                    Section("Developer") {
+                        Label {
+                            Text("Tertiary Infotech Academy Pte Ltd")
+                        } icon: {
+                            Image(systemName: "building.2.fill")
+                                .foregroundStyle(.tint)
+                        }
+                        Link(destination: websiteURL) {
+                            Label {
+                                Text("tertiaryinfotech.com")
+                            } icon: {
+                                Image(systemName: "globe")
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                    }
+
+                    Section("Sync") {
+                        Text("Your notebooks sync securely through your private iCloud. Nothing is stored on our servers.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 6)
-                }
 
-                Section("Developer") {
-                    Label {
-                        Text("Tertiary Infotech Academy Pte Ltd")
-                    } icon: {
-                        Image(systemName: "building.2.fill")
-                            .foregroundStyle(.tint)
+                    Section("Legal") {
+                        Link(destination: privacyURL) {
+                            Label("Privacy Policy", systemImage: "hand.raised.fill")
+                        }
+                        Link(destination: termsURL) {
+                            Label("Terms of Use", systemImage: "doc.text.fill")
+                        }
                     }
-                    Link(destination: websiteURL) {
-                        Label {
-                            Text("tertiaryinfotech.com")
-                        } icon: {
-                            Image(systemName: "globe")
-                                .foregroundStyle(.tint)
+
+                    Section {
+                        HStack {
+                            Text("Version")
+                            Spacer()
+                            Text(Self.versionString)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
-
-                Section("Sync") {
-                    Text("Your notebooks sync securely through your private iCloud. Nothing is stored on our servers.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("Legal") {
-                    Link(destination: privacyURL) {
-                        Label("Privacy Policy", systemImage: "hand.raised.fill")
-                    }
-                    Link(destination: termsURL) {
-                        Label("Terms of Use", systemImage: "doc.text.fill")
-                    }
-                }
-
-                Section {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text(Self.versionString)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                .listRowBackground(Brand.card)
             }
             .listStyle(.insetGrouped)
+            .brandBackground()
             .navigationTitle("About")
         }
     }
