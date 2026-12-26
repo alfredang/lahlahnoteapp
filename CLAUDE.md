@@ -61,6 +61,11 @@ There is **no test target** (`testTargets: []`). CI (`.github/workflows/build.ym
 
 - Three SwiftData `@Model`s: `Notebook` (self-referential parent/children nesting), `Page`, and `AudioNote` (voice memos). The single `ModelContainer` is created in [App/NotePadApp.swift](App/NotePadApp.swift) and injected via `.modelContainer`; register every new model in its `Schema([...])`.
 - The store is **CloudKit-backed** (`cloudKitDatabase: .private("iCloud.com.tertiaryinfotech.notepadapp")`) — notebooks and pages auto-sync to the user's private iCloud DB. This imposes hard schema rules that are easy to break: **no `@Attribute(.unique)`**, every attribute must have a default value, and **every relationship must be optional** (that's why `Notebook.pages` / `Notebook.children` are `[Page]?` / `[Notebook]?`). Violating any of these makes the container fail to load and the app `fatalError`s at launch. Read array relationships through the non-optional `orderedPages` / `orderedChildren` accessors rather than touching the optionals directly.
+- **Before shipping a new synced field or model, deploy it to CloudKit Production** (CloudKit Console: complete the
+  Development schema, then Deploy Schema Changes). One missing field makes CloudKit reject every upload and stops
+  imports too: this kept sync broken until 26 Dec 2026. A `String`, `Data` or array attribute also needs its
+  `CD_<name>_ckAsset` field. Development only learns a field once a device uploads a value for it, so import the
+  complete schema instead of relying on that. Production additions cannot be undone.
 - CloudKit requires the iCloud entitlements in [App/NotePadApp.entitlements](App/NotePadApp.entitlements) and the `remote-notification` background mode in `Info.plist`; signing is Automatic (team selected in Xcode).
 
 ## Architecture
@@ -86,8 +91,11 @@ The editor stacks two independent layers per page and resolves a three-way gestu
 
 ## Look (LahLah family)
 
+- **Navigation** is `AppTab` ([App/AppTabs.swift](App/AppTabs.swift)): Notebooks, Favorites, Tags, Settings. Tab screens
+  have no navigation bar. iPadOS floats the system tab bar at the top, so on iPad it is hidden and `.tabRootBar()` draws
+  one at the bottom. Sub-notebook folders are pushed onto their tab's own `NavigationStack`; do not nest another one.
 - Colours are the `Brand` tokens in [App/Theme.swift](App/Theme.swift), each with a light and a dark value; the light
-  ones match LahLah Voice (`Apps/Shared/Brand.swift`). The ember accent is the asset catalog's `AccentColor`.
+  ones are LahLah Ember (LahLah Video, `UI/Brand.swift`). The ember accent is the asset catalog's `AccentColor`.
   Screens call `.brandBackground()`, and list rows need `.listRowBackground(Brand.card)` to show in dark mode.
 - Theme choice (Light, the default, Dark or System) is `AppAppearance`, applied to the window by `WindowAppearance`.
   It lives in `UserDefaults`, not `AppSettings`: a new synced field needs a CloudKit Production schema deploy.

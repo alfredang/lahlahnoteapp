@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Feedback tab: a Title + Message form whose "Send via WhatsApp" button opens a
+/// Feedback, opened from Settings: a Title + Message form whose "Send via WhatsApp" button opens a
 /// chat with the support number, already filled in.
 struct FeedbackView: View {
     @Environment(\.openURL) private var openURL
@@ -19,61 +19,59 @@ struct FeedbackView: View {
     private var canSend: Bool { !trimmedTitle.isEmpty || !trimmedMessage.isEmpty }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("We'd love your feedback on LahLah Note. Send it over WhatsApp and we'll get back to you.")
-                        .font(.subheadline)
-                        .foregroundStyle(Brand.muted)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                Text("We'd love your feedback on LahLah Note. Send it over WhatsApp and we'll get back to you.")
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.muted)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Title").font(.headline)
-                        TextField("Title", text: $title, prompt: Text("e.g. Feature request"))
-                            .focused($focusedField, equals: .title)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .message }
-                            .padding(14)
-                            .brandCard()
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Title").font(.headline)
+                    TextField("Title", text: $title, prompt: Text("e.g. Feature request"))
+                        .focused($focusedField, equals: .title)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .message }
+                        .padding(14)
+                        .brandCard()
+                }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Message").font(.headline)
-                        TextEditor(text: $message)
-                            .focused($focusedField, equals: .message)
-                            .scrollContentBackground(.hidden)
-                            .frame(height: 200)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
-                            .overlay(alignment: .topLeading) {
-                                if message.isEmpty {
-                                    Text("Your message…")
-                                        .foregroundStyle(Color(.placeholderText))
-                                        .padding(14)
-                                        .allowsHitTesting(false)
-                                        .accessibilityHidden(true)
-                                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Message").font(.headline)
+                    TextEditor(text: $message)
+                        .focused($focusedField, equals: .message)
+                        .scrollContentBackground(.hidden)
+                        .frame(height: 200)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .overlay(alignment: .topLeading) {
+                            if message.isEmpty {
+                                Text("Your message…")
+                                    .foregroundStyle(Color(.placeholderText))
+                                    .padding(14)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
                             }
-                            .brandCard()
-                            .accessibilityLabel("Message")
-                    }
+                        }
+                        .brandCard()
+                        .accessibilityLabel("Message")
+                }
 
-                    Button(action: send) {
-                        Label("Send via WhatsApp", systemImage: "paperplane.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(InkButtonStyle())
-                    .disabled(!canSend)
+                Button(action: send) {
+                    Label("Send via WhatsApp", systemImage: "paperplane.fill")
+                        .frame(maxWidth: .infinity)
                 }
-                .padding(20)
+                .buttonStyle(EmberButtonStyle())
+                .disabled(!canSend)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .brandBackground()
-            .navigationTitle("Feedback")
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { focusedField = nil }
-                }
+            .padding(20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .brandBackground()
+        .navigationTitle("Feedback")
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focusedField = nil }
             }
         }
     }

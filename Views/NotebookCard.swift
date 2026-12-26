@@ -56,9 +56,9 @@ struct NotebookCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "doc.on.doc")
                     .imageScale(.small)
-                Text("\(notebook.pageCount) pages")
+                Text("^[\(notebook.pageCount) page](inflect: true)")
                 if notebook.orderedChildren.count > 0 {
-                    Text("· \(notebook.orderedChildren.count) folders")
+                    Text("· ^[\(notebook.orderedChildren.count) folder](inflect: true)")
                 }
             }
             .font(.caption)

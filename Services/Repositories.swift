@@ -7,6 +7,8 @@ protocol NotebookRepositoryProtocol {
     func allTopLevel(sortedBy sort: NotebookSort) throws(StorageError) -> [Notebook]
     /// All starred notebooks, regardless of nesting depth.
     func allFavorites(sortedBy sort: NotebookSort) throws(StorageError) -> [Notebook]
+    /// Notebooks at any depth that carry at least one tag.
+    func allTagged(sortedBy sort: NotebookSort) throws(StorageError) -> [Notebook]
     @discardableResult
     func create(title: String, parent: Notebook?) throws(StorageError) -> Notebook
     /// Creates a new notebook whose pages are the given background rasters — e.g.
@@ -44,6 +46,13 @@ enum NotebookSort: String, CaseIterable, Identifiable {
     case alphabetical = "Alphabetical"
 
     var id: String { rawValue }
+
+    /// Chosen in Settings and kept on this device.
+    static let storageKey = "notebookSort"
+    static let defaultValue = NotebookSort.lastModified
+    static var saved: NotebookSort {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(NotebookSort.init) ?? defaultValue
+    }
 }
 
 // MARK: - SwiftData-backed implementations
@@ -80,6 +89,17 @@ final class NotebookRepository: NotebookRepositoryProtocol {
             throw StorageError.saveFailed(error.localizedDescription)
         }
         return notebooks.sorted(by: sort.comparator)
+    }
+
+    func allTagged(sortedBy sort: NotebookSort) throws(StorageError) -> [Notebook] {
+        let notebooks: [Notebook]
+        do {
+            // `tags` is stored as one encoded value, so it can't be tested in a #Predicate.
+            notebooks = try context.fetch(FetchDescriptor<Notebook>())
+        } catch {
+            throw StorageError.saveFailed(error.localizedDescription)
+        }
+        return notebooks.filter { !$0.tags.isEmpty }.sorted(by: sort.comparator)
     }
 
     func setFavorite(_ notebook: Notebook, _ isFavorite: Bool) throws(StorageError) {

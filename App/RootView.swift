@@ -1,32 +1,26 @@
 import SwiftUI
 import SwiftData
 
-/// Top-level router. A bottom tab bar switches between the notebook dashboard,
-/// starred notebooks, a feedback shortcut, and the about screen. Opening a
-/// notebook pushes the editor within the active tab's navigation stack.
+/// Top-level router. A bottom bar switches between all notebooks, starred ones,
+/// tags and settings (which holds Feedback and About). Opening a notebook pushes
+/// the editor within the active tab's navigation stack.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsRecords: [AppSettings]
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue
+    @State private var tab = AppTab.notebooks
 
     var body: some View {
-        TabView {
-            DashboardView(viewModel: DashboardViewModel(repository: NotebookRepository(context: modelContext)))
-                .tabItem { tabLabel("Notebooks", "books.vertical") }
-
-            DashboardView(
-                viewModel: DashboardViewModel(repository: NotebookRepository(context: modelContext), favoritesOnly: true),
-                title: "Favorites"
-            )
-            .tabItem { tabLabel("Favorites", "star") }
-
-            FeedbackView()
-                .tabItem { tabLabel("Feedback", "bubble.left.and.bubble.right") }
-
-            AboutView()
-                .tabItem { tabLabel("About", "info.circle") }
+        TabView(selection: $tab) {
+            ForEach(AppTab.allCases) { item in
+                screen(for: item)
+                    .tabItem { Label(item.title, systemImage: item.systemImage) }
+                    .tag(item)
+            }
         }
+        .environment(\.appTab, $tab)
         .background(WindowAppearance(appearance: appearance))
+        .background { settingsShortcut }
         .task {
             syncSettingsToLocalDefaults()
             // Pay PencilKit's one-time engine start-up cost now so the first
@@ -48,15 +42,28 @@ struct RootView: View {
         }
     }
 
-    /// Tab bar item. On iPad the bar floats at the top, so show icons only for a
-    /// neater, more minimalist look; iPhone keeps the labelled bottom tabs.
     @ViewBuilder
-    private func tabLabel(_ title: String, _ systemImage: String) -> some View {
-        if DeviceKind.isPad {
-            Image(systemName: systemImage).accessibilityLabel(title)
-        } else {
-            Label(title, systemImage: systemImage)
+    private func screen(for item: AppTab) -> some View {
+        switch item {
+        case .notebooks: gallery(.folder)
+        case .favorites: gallery(.favorites)
+        case .tags: gallery(.tags)
+        case .settings: SettingsView()
         }
+    }
+
+    private func gallery(_ scope: DashboardViewModel.Scope) -> some View {
+        DashboardView(viewModel: DashboardViewModel(
+            repository: NotebookRepository(context: modelContext), scope: scope
+        ))
+    }
+
+    /// Command-comma opens Settings from any tab, as on the Mac.
+    private var settingsShortcut: some View {
+        Button("Settings") { tab = .settings }
+            .keyboardShortcut(",", modifiers: .command)
+            .opacity(0)
+            .accessibilityHidden(true)
     }
 
     private func syncSettingsToLocalDefaults() {

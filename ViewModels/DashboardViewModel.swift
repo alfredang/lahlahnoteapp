@@ -9,15 +9,24 @@ final class DashboardViewModel {
     private let repository: any NotebookRepositoryProtocol
     /// When set, the view model browses this notebook's sub-notebooks instead of top-level.
     private let parent: Notebook?
-    /// When true, lists starred notebooks (any depth) instead of a folder level.
-    let favoritesOnly: Bool
+    /// Which notebooks this screen lists.
+    let scope: Scope
+
+    enum Scope {
+        /// One folder level: the top level, or `parent`'s sub-notebooks.
+        case folder
+        /// Starred notebooks, at any depth.
+        case favorites
+        /// Tagged notebooks, at any depth, narrowed by `selectedTag`.
+        case tags
+    }
 
     var notebooks: [Notebook] = []
-    var sort: NotebookSort = .lastModified {
+    var sort: NotebookSort = .saved {
         didSet { reload() }
     }
     var searchText: String = ""
-    /// Active tag filter (nil = show all).
+    /// Active tag filter in the Tags tab (nil = every tagged notebook).
     var selectedTag: String?
     var errorMessage: String?
     /// True while a fresh install / reinstall is waiting for SwiftData's first
@@ -26,15 +35,14 @@ final class DashboardViewModel {
     var hasCheckedCloudRestore = false
     @ObservationIgnored private var cloudRestoreTask: Task<Void, Never>?
 
-    /// All tags used across the current notebooks, sorted, for the filter menu.
-    var allTags: [String] {
-        Array(Set(notebooks.flatMap { $0.tags })).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-    }
+    /// Every tag in use in the library, sorted, with how many notebooks carry it.
+    private(set) var tagCounts: [(tag: String, count: Int)] = []
+    var allTags: [String] { tagCounts.map(\.tag) }
 
-    init(repository: any NotebookRepositoryProtocol, parent: Notebook? = nil, favoritesOnly: Bool = false) {
+    init(repository: any NotebookRepositoryProtocol, parent: Notebook? = nil, scope: Scope = .folder) {
         self.repository = repository
         self.parent = parent
-        self.favoritesOnly = favoritesOnly
+        self.scope = scope
         reload()
     }
 
@@ -72,12 +80,24 @@ final class DashboardViewModel {
 
     func reload() {
         do {
-            if favoritesOnly {
+            let tagged = try repository.allTagged(sortedBy: sort)
+            tagCounts = Dictionary(tagged.flatMap { Set($0.tags) }.map { ($0, 1) }, uniquingKeysWith: +)
+                .map { (tag: $0.key, count: $0.value) }
+                .sorted { $0.tag.localizedCaseInsensitiveCompare($1.tag) == .orderedAscending }
+            // The last notebook with the chosen tag may have just lost it.
+            if let tag = selectedTag, !allTags.contains(tag) { selectedTag = nil }
+
+            switch scope {
+            case .favorites:
                 notebooks = try repository.allFavorites(sortedBy: sort)
-            } else if let parent {
-                notebooks = parent.orderedChildren.sorted(by: sort.comparator)
-            } else {
-                notebooks = try repository.allTopLevel(sortedBy: sort)
+            case .tags:
+                notebooks = tagged
+            case .folder:
+                if let parent {
+                    notebooks = parent.orderedChildren.sorted(by: sort.comparator)
+                } else {
+                    notebooks = try repository.allTopLevel(sortedBy: sort)
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -105,7 +125,7 @@ final class DashboardViewModel {
             errorMessage = error.localizedDescription
         }
         reload()
-        if parent == nil, notebooks.isEmpty {
+        if parent == nil, scope == .folder, notebooks.isEmpty {
             restoreFromCloudIfNeeded(force: true)
         }
     }
@@ -118,7 +138,7 @@ final class DashboardViewModel {
     /// pass *completes with nothing to restore* or the device has no iCloud
     /// account, so the user never stares at an endless spinner.
     func restoreFromCloudIfNeeded(force: Bool = false) {
-        guard parent == nil, !favoritesOnly, !isRestoringFromCloud else { return }
+        guard parent == nil, scope == .folder, !isRestoringFromCloud else { return }
         guard force || !hasCheckedCloudRestore else { return }
         hasCheckedCloudRestore = true
         reload()

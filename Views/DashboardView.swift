@@ -8,19 +8,24 @@ enum DashboardRoute: Hashable {
     case folder(Notebook)
 }
 
-/// Home screen: a grid of notebooks with create / sort / search.
-/// Reused for sub-notebook folders via `parent`.
+/// A grid of notebooks with search. Used for the Notebooks, Favorites and Tags tabs,
+/// and for sub-notebook folders. The tabs have no navigation bar: search, Import and
+/// New sit in a row above the grid, and everything else is in the Settings tab.
 struct DashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    /// Live CloudKit sync status (drives the toolbar indicator + auto-refresh).
+    /// Live CloudKit sync status (drives the auto-refresh).
     @State private var sync = CloudSyncMonitor.shared
     @State private var viewModel: DashboardViewModel
-    @State private var path = NavigationPath()
+    @State private var ownPath = NavigationPath()
+    /// Set for a folder, which is pushed onto the stack of the tab it was opened from.
+    private let tabPath: Binding<NavigationPath>?
+    private var path: Binding<NavigationPath> { tabPath ?? $ownPath }
+    @AppStorage(NotebookSort.storageKey) private var sort = NotebookSort.defaultValue
+    @FocusState private var isSearching: Bool
     @State private var showingNewNotebook = false
     @State private var newNotebookName = ""
     @State private var notebookToOpenAfterCreate: Notebook?
-    @State private var showingSettings = false
     /// Pending deletion awaiting confirmation.
     @State private var pendingDelete: Notebook?
     /// Notebook archive to share via the export sheet.
@@ -33,7 +38,7 @@ struct DashboardView: View {
     @State private var taggingNotebook: Notebook?
     /// Notebook being shared as an iCloud copy-link.
     @State private var shareLinkNotebook: Notebook?
-    /// Transient banner shown when the user taps the sync button.
+    /// Transient banner shown when the user pulls down to sync.
     @State private var syncFeedback: SyncFeedback?
 
     /// Status shown in the sync toast.
@@ -43,11 +48,19 @@ struct DashboardView: View {
         case failed(String)
     }
 
-    private let title: String
+    /// The folder's name; nil on a tab, which the bottom bar already names.
+    private let folderTitle: String?
 
-    init(viewModel: DashboardViewModel, title: String = Self.homeTitle) {
+    init(viewModel: DashboardViewModel) {
         _viewModel = State(initialValue: viewModel)
-        self.title = title
+        tabPath = nil
+        folderTitle = nil
+    }
+
+    init(viewModel: DashboardViewModel, folderTitle: String, path: Binding<NavigationPath>) {
+        _viewModel = State(initialValue: viewModel)
+        tabPath = path
+        self.folderTitle = folderTitle
     }
 
     @Environment(\.horizontalSizeClass) private var hSizeClass
@@ -62,37 +75,30 @@ struct DashboardView: View {
             : [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: 20, alignment: .top)]
     }
 
-    /// The Notebooks tab goes without a heading: the tab bar already names it.
-    /// Favorites and sub-notebook folders keep theirs.
-    private var showsTitle: Bool { title != Self.homeTitle }
-    private static let homeTitle = "Notebooks"
-
-    /// Marketing version + build, shown in the footer so the running version is
-    /// visible at a glance (e.g. "v1.4 (9)").
-    static var appVersion: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? ""
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        return build.isEmpty ? "v\(version)" : "v\(version) (\(build))"
-    }
-
     var body: some View {
-        NavigationStack(path: $path) {
+        if let folderTitle {
             content
-                .navigationTitle(showsTitle ? title : "")
-                .navigationBarTitleDisplayMode(showsTitle ? .automatic : .inline)
-                // Hide the app tab bar the moment we navigate into a notebook/folder
-                // (in sync with the push) so it doesn't flash then vanish — the
-                // editor also pins it hidden, keeping it gone for the whole stack.
-                .toolbar(path.isEmpty ? .automatic : .hidden, for: .tabBar)
-                .navigationDestination(for: DashboardRoute.self) { route in
-                    switch route {
-                    case .editor(let notebook):
-                        NotebookView(notebook: notebook)
-                    case .folder(let notebook):
-                        SubNotebookView(parent: notebook)
+                .navigationTitle(folderTitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.hidden, for: .tabBar)
+        } else {
+            NavigationStack(path: $ownPath) {
+                content
+                    .toolbar(.hidden, for: .navigationBar)
+                    // Hide the tab bar the moment we navigate into a notebook/folder
+                    // (in sync with the push) so it doesn't flash then vanish; the
+                    // editor also pins it hidden, keeping it gone for the whole stack.
+                    .toolbar(ownPath.isEmpty ? .automatic : .hidden, for: .tabBar)
+                    .tabRootBar(isHidden: isSearching)
+                    .navigationDestination(for: DashboardRoute.self) { route in
+                        switch route {
+                        case .editor(let notebook):
+                            NotebookView(notebook: notebook)
+                        case .folder(let notebook):
+                            SubNotebookView(parent: notebook, path: $ownPath)
+                        }
                     }
-                }
+            }
         }
     }
 
@@ -106,14 +112,14 @@ struct DashboardView: View {
                     ForEach(viewModel.filteredNotebooks) { notebook in
                         NotebookCard(
                             notebook: notebook,
-                            onOpen: { path.append(DashboardRoute.editor(notebook)) },
-                            onOpenFolder: { path.append(DashboardRoute.folder(notebook)) },
+                            onOpen: { path.wrappedValue.append(DashboardRoute.editor(notebook)) },
+                            onOpenFolder: { path.wrappedValue.append(DashboardRoute.folder(notebook)) },
                             onRename: { viewModel.rename(notebook, to: $0) },
                             onDuplicate: { viewModel.duplicate(notebook) },
                             onDelete: { pendingDelete = notebook },
                             onAddSubNotebook: {
                                 if let child = viewModel.createSubNotebook(title: "Untitled Notebook", under: notebook) {
-                                    path.append(DashboardRoute.editor(child))
+                                    path.wrappedValue.append(DashboardRoute.editor(child))
                                 }
                             },
                             onShare: { shareItem = .notebookArchive(notebook) },
@@ -127,8 +133,11 @@ struct DashboardView: View {
             }
         }
         .brandBackground()
-        .searchable(text: $viewModel.searchText, prompt: "Search notebooks & handwriting")
-        .toolbar { toolbarContent }
+        .scrollDismissesKeyboard(.immediately)
+        .refreshable { await runSync() }
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        // Another tab may have changed the notebooks or the sort order.
+        .onAppear { viewModel.sort = sort }
         .overlay(alignment: .bottom) { syncToast }
         .animation(.spring(duration: 0.3), value: syncFeedback)
         .task {
@@ -148,7 +157,7 @@ struct DashboardView: View {
         .onChange(of: showingNewNotebook) { _, isShowing in
             guard !isShowing, let notebook = notebookToOpenAfterCreate else { return }
             notebookToOpenAfterCreate = nil
-            path.append(DashboardRoute.editor(notebook))
+            path.wrappedValue.append(DashboardRoute.editor(notebook))
         }
         // A sheet (not an .alert) so a long name can't push the Create button
         // behind the keyboard — Create lives in the nav bar and is always reachable.
@@ -176,7 +185,6 @@ struct DashboardView: View {
         } message: {
             Text("This permanently deletes the notebook and all of its pages and sub-notebooks.")
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(item: $shareItem) { request in
             ExportSheet(request: request)
         }
@@ -214,18 +222,18 @@ struct DashboardView: View {
     /// while it works, then "Notebooks updated" (or an error). The on-device
     /// CloudKit fetch is asynchronous, so we give it a short window before
     /// re-reading and reporting the result.
-    private func runSync() {
+    private func runSync() async {
         guard syncFeedback != .syncing else { return }
         syncFeedback = .syncing
         viewModel.syncNow()                 // push local changes + refresh now
+        try? await Task.sleep(for: .seconds(2))   // let CloudKit import land
+        viewModel.reload()
+        if let error = sync.lastErrorMessage {
+            syncFeedback = .failed(error)
+        } else {
+            syncFeedback = .updated
+        }
         Task {
-            try? await Task.sleep(for: .seconds(2))   // let CloudKit import land
-            viewModel.reload()
-            if let error = sync.lastErrorMessage {
-                syncFeedback = .failed(error)
-            } else {
-                syncFeedback = .updated
-            }
             try? await Task.sleep(for: .seconds(2))
             if syncFeedback != .syncing { syncFeedback = nil }
         }
@@ -252,98 +260,159 @@ struct DashboardView: View {
             .padding(.vertical, 10)
             .background(.regularMaterial, in: Capsule())
             .shadow(radius: 6, y: 2)
-            .padding(.bottom, 56)
+            .padding(.bottom, 24)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button {
-                showingSettings = true
-            } label: {
-                Label("Settings", systemImage: "gearshape")
+    /// Importing and creating are iPad-only (iPhone & Mac are view-only).
+    private var canCreate: Bool { DeviceKind.isPad && viewModel.scope == .folder }
+
+    /// Search, Import and New, then the tags in the Tags tab. Stays put while the grid scrolls.
+    private var header: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                searchField
+                if canCreate {
+                    importMenu
+                    newNotebookButton
+                }
             }
-            .keyboardShortcut(",", modifiers: .command)
+            .padding(.horizontal, isPhonePortrait ? 16 : 24)
+            if viewModel.scope == .tags, !viewModel.tagCounts.isEmpty { tagRow }
         }
-        // Secondary actions (sort, tag filter, manual sync) live in a single
-        // "More" menu so the primary Import / New buttons always stay visible —
-        // the iPad's centered tab bar leaves little room on the trailing edge.
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker("Sort", selection: $viewModel.sort) {
-                    ForEach(NotebookSort.allCases) { Text($0.rawValue).tag($0) }
-                }
-                if !viewModel.allTags.isEmpty {
-                    Picker("Filter by tag", selection: $viewModel.selectedTag) {
-                        Text("All Notebooks").tag(String?.none)
-                        ForEach(viewModel.allTags, id: \.self) { tag in
-                            Label(tag, systemImage: "tag").tag(String?.some(tag))
-                        }
-                    }
-                }
-                Divider()
+        .padding(.vertical, 10)
+        .background(Brand.sand)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Brand.muted)
+                .accessibilityHidden(true)
+            TextField(
+                "Search notebooks",
+                text: $viewModel.searchText,
+                prompt: Text("Search notebooks & handwriting").foregroundStyle(Brand.muted)
+            )
+            .focused($isSearching)
+            .submitLabel(.search)
+            .autocorrectionDisabled()
+            if !viewModel.searchText.isEmpty {
                 Button {
-                    runSync()
+                    viewModel.searchText = ""
                 } label: {
-                    Label("Sync with iCloud", systemImage: "arrow.triangle.2.circlepath")
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Brand.muted)
+                        .frame(width: 32, height: 44)
+                        .contentShape(.rect)
                 }
-                .disabled(syncFeedback == .syncing)
-            } label: {
-                if syncFeedback == .syncing || sync.isSyncing {
-                    ProgressView()
-                } else {
-                    Label("More", systemImage: "ellipsis.circle")
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
             }
         }
-        // Import / migrate — iPad-only (iPhone & Mac are view-only).
-        if DeviceKind.isPad && !viewModel.favoritesOnly {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Section("Migrate from another app") {
-                        Button { showingPDFImporter = true } label: {
-                            Label("GoodNotes (PDF)…", systemImage: "doc.richtext")
-                        }
-                        Button { showingPDFImporter = true } label: {
-                            Label("Notability (PDF)…", systemImage: "doc.richtext")
-                        }
-                        Button { showingPDFImporter = true } label: {
-                            Label("Apple Notes (PDF)…", systemImage: "doc.richtext")
-                        }
-                    }
-                    Section {
-                        Button { showingPDFImporter = true } label: {
-                            Label("Import PDF…", systemImage: "doc")
-                        }
-                        Button { showingImporter = true } label: {
-                            Label("Import Notebook (.notebook)…", systemImage: "books.vertical")
-                        }
-                    }
-                    Section {
-                        Label("Tip: AirDrop a PDF or .notebook to this iPad and choose LahLah Note to import.",
-                              systemImage: "dot.radiowaves.left.and.right")
-                    }
-                } label: {
-                    Label("Import", systemImage: "square.and.arrow.down")
+        .padding(.horizontal, 14)
+        .frame(height: 46)
+        .brandCard()
+    }
+
+    private var importMenu: some View {
+        Menu {
+            Section("Migrate from another app") {
+                Button { showingPDFImporter = true } label: {
+                    Label("GoodNotes (PDF)…", systemImage: "doc.richtext")
+                }
+                Button { showingPDFImporter = true } label: {
+                    Label("Notability (PDF)…", systemImage: "doc.richtext")
+                }
+                Button { showingPDFImporter = true } label: {
+                    Label("Apple Notes (PDF)…", systemImage: "doc.richtext")
                 }
             }
-            // Creating notebooks is iPad-only; iPhone is view-only.
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingNewNotebook = true
-                } label: {
-                    Label("New Notebook", systemImage: "plus")
+            Section {
+                Button { showingPDFImporter = true } label: {
+                    Label("Import PDF…", systemImage: "doc")
                 }
-                .keyboardShortcut("n", modifiers: .command)
+                Button { showingImporter = true } label: {
+                    Label("Import Notebook (.notebook)…", systemImage: "books.vertical")
+                }
             }
+            Section {
+                Label("Tip: AirDrop a PDF or .notebook to this iPad and choose LahLah Note to import.",
+                      systemImage: "dot.radiowaves.left.and.right")
+            }
+        } label: {
+            Image(systemName: "square.and.arrow.down")
+                .font(.system(size: 18, weight: .medium))
+                .frame(width: 46, height: 46)
+                .brandCard()
         }
+        .accessibilityLabel("Import")
+    }
+
+    private var newNotebookButton: some View {
+        Button {
+            showingNewNotebook = true
+        } label: {
+            Label("New", systemImage: "plus")
+                .font(.headline)
+                .foregroundStyle(Brand.onEmber)
+                .padding(.horizontal, 16)
+                .frame(height: 46)
+                .background(Brand.ember, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.lift)
+        .keyboardShortcut("n", modifiers: .command)
+        .accessibilityLabel("New Notebook")
+    }
+
+    /// "All" and every tag in use, each with its number of notebooks.
+    private var tagRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                tagChip("All", count: viewModel.notebooks.count, value: nil)
+                ForEach(viewModel.tagCounts, id: \.tag) { item in
+                    tagChip(item.tag, count: item.count, value: item.tag)
+                }
+            }
+            .padding(.horizontal, isPhonePortrait ? 16 : 24)
+        }
+    }
+
+    private func tagChip(_ title: String, count: Int, value: String?) -> some View {
+        let isSelected = viewModel.selectedTag == value
+        return Button {
+            viewModel.selectedTag = value
+        } label: {
+            HStack(spacing: 6) {
+                Text(title).fontWeight(.medium)
+                Text(count, format: .number).opacity(0.75)
+            }
+            .font(.subheadline)
+            .foregroundStyle(isSelected ? Brand.onEmber : Brand.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 38)
+            .background(isSelected ? Brand.ember : Brand.card, in: Capsule())
+            .overlay { Capsule().strokeBorder(isSelected ? .clear : Brand.hairline) }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), ^[\(count) notebook](inflect: true)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var emptyState: some View {
         Group {
-            if viewModel.favoritesOnly {
+            if !viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                ContentUnavailableView.search(text: viewModel.searchText)
+            } else if viewModel.scope == .tags {
+                ContentUnavailableView {
+                    Label("No Tags", systemImage: "tag")
+                } description: {
+                    Text("Touch and hold a notebook, then choose Edit Tags to group it with others.")
+                }
+            } else if viewModel.scope == .favorites {
                 ContentUnavailableView {
                     Label("No Favorites", systemImage: "star")
                 } description: {
@@ -366,7 +435,7 @@ struct DashboardView: View {
                 } actions: {
                     if DeviceKind.isPad {
                         Button("Create Notebook") { showingNewNotebook = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(EmberButtonStyle())
                     }
                 }
             } else {
@@ -378,8 +447,8 @@ struct DashboardView: View {
                          : "Create notebooks on your iPad — they'll appear here once iCloud syncs.")
                 } actions: {
                     HStack {
-                        Button("Sync with iCloud") { runSync() }
-                            .buttonStyle(.borderedProminent)
+                        Button("Sync with iCloud") { Task { await runSync() } }
+                            .buttonStyle(EmberButtonStyle())
                         if DeviceKind.isPad {
                             Button("Create Notebook") { showingNewNotebook = true }
                         }
@@ -435,6 +504,7 @@ private struct NewNotebookSheet: View {
 struct SubNotebookView: View {
     @Environment(\.modelContext) private var modelContext
     let parent: Notebook
+    @Binding var path: NavigationPath
 
     var body: some View {
         DashboardView(
@@ -442,7 +512,8 @@ struct SubNotebookView: View {
                 repository: NotebookRepository(context: modelContext),
                 parent: parent
             ),
-            title: parent.title
+            folderTitle: parent.title,
+            path: $path
         )
     }
 }

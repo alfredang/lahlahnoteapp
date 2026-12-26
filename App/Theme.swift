@@ -21,15 +21,16 @@ enum DeviceKind {
     static var drawsWithoutPencil: Bool { isMac || isPhone }
 }
 
-/// The LahLah family look (source of truth: LahLah Voice, Apps/Shared/Brand.swift):
-/// warm paper, dark ink and one ember accent. Each token also has a warm dark value.
+/// Light is LahLah Ember, the scheme the LahLah phone apps share (source of truth:
+/// LahLah Video, UI/Brand.swift): warm paper, white cards, dark ink and one ember
+/// accent. Each token also has a warm dark value.
 /// The ember accent itself is the asset catalog's AccentColor, a deeper ember in light
 /// mode so small text stays readable on paper.
 enum Brand {
     /// App background: warm paper / warm charcoal.
     static let sandUI = dynamic(0xF3F1EB, 0x1C1B19)
     /// Bars and side panels.
-    static let panelUI = dynamic(0xFCFBF8, 0x262522)
+    static let panelUI = dynamic(0xFFFFFF, 0x262522)
     static let sand = Color(uiColor: sandUI)
     static let panel = Color(uiColor: panelUI)
     /// Cards, rows and input boxes.
@@ -40,12 +41,13 @@ enum Brand {
     static let muted = Color(uiColor: dynamic(0x6B6961, 0xB3AFA5))
     /// Thin borders.
     static let hairline = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.12) : UIColor(white: 0, alpha: 0.10)
+        traits.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.12)
+            : UIColor(red: 0xE4 / 255, green: 0xE0 / 255, blue: 0xD6 / 255, alpha: 1)
     })
     /// The logo's ember ring, the same in light and dark.
-    static let ember = Color(red: 0.91, green: 0.455, blue: 0.231)
-    /// Text on an ink-filled button.
-    static let onInk = Color(uiColor: dynamic(0xFFFFFF, 0x1C1B19))
+    static let ember = Color(red: 0xE8 / 255, green: 0x74 / 255, blue: 0x3B / 255)
+    /// Text and icons on an ember fill.
+    static let onEmber = Color(red: 0x1C / 255, green: 0x1B / 255, blue: 0x19 / 255)
 
     private static func dynamic(_ light: Int, _ dark: Int) -> UIColor {
         UIColor { traits in
@@ -72,17 +74,17 @@ struct LahLahMark: View {
     }
 }
 
-/// Main action: ink fill with paper text, used across the LahLah apps.
-struct InkButtonStyle: ButtonStyle {
+/// Main action: ember fill with dark ink text, used across the LahLah apps.
+struct EmberButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Brand.onInk)
+            .foregroundStyle(Brand.onEmber)
             .padding(.horizontal, 20)
             .frame(minHeight: 50)
-            .background(Brand.ink.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
+            .background(Brand.ember.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .opacity(isEnabled ? 1 : 0.35)
     }
 }

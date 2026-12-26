@@ -27,7 +27,7 @@ struct ShareLinkSheet: View {
                             Label("Share Link", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(EmberButtonStyle())
                     }
                     .padding(40)
                 } else if let errorMessage {

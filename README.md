@@ -79,7 +79,7 @@ called **Tertiary NotePad** before version 1.7. There is also an
   (dark ink ⇄ white chalk) and new pages inherit the template.
 - **Light, Dark or System theme** — chosen in Settings; Light is the default. Ink
   renders literally on the page (and in thumbnails) whichever theme you use.
-- **LahLah family look** — warm paper, dark ink and an ember accent.
+- **LahLah Ember look** — warm paper, white cards, dark ink and one ember accent.
 - **Page footer** — "Page N · date & time" at the bottom-right (toggleable).
 
 ### Pages
@@ -95,14 +95,17 @@ called **Tertiary NotePad** before version 1.7. There is also an
 - **Infinite canvas** — extend a page in A4-height increments.
 
 ### Organization & sync
-- **Bottom navigation** — a tab bar with **Notebooks**, **Favorites** (starred
-  notebooks), **Feedback** (write a title and message, then send it on WhatsApp), and
-  **About**.
+- **Bottom navigation** — **Notebooks**, **Favorites**, **Tags** and **Settings**, at
+  the bottom of the screen on both iPhone and iPad. There is no top bar: search sits
+  above the grid, with Import and New beside it on iPad.
+- **Settings** — theme, sort order, iCloud sync, Apple Pencil and template defaults,
+  plus **Feedback** (write a title and message, then send it on WhatsApp) and **About**.
 - **Dashboard** — grid of notebooks (two columns on iPhone) with live cover thumbnail, page count,
-  dates, instant search (incl. handwriting), and sort.
+  dates, and instant search (incl. handwriting). Pull down to sync.
 - **Favorites** — star any notebook from its card to pin it in the Favorites tab.
 - **Tags** — assign multiple tags (e.g. Physics, Math, Computing) to a notebook;
-  filter the dashboard by tag. Tags show as chips under the title.
+  the **Tags** tab lists every tag with its count and shows the matching notebooks,
+  including nested ones. Tags show as chips under the title.
 - **Nested notebooks** — sub-notebooks via a self-referential relationship.
 - **iCloud sync** — notebooks and pages auto-sync via CloudKit (private database).
 - **Handwriting / OCR search** — Vision text recognition indexes pages so search

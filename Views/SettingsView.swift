@@ -1,12 +1,13 @@
 import SwiftUI
 import SwiftData
 
-/// App settings and defaults.
+/// Settings tab: theme, notebook options and drawing defaults, plus Feedback and About.
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsRecords: [AppSettings]
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue
+    @AppStorage(NotebookSort.storageKey) private var sort = NotebookSort.defaultValue
+    @State private var sync = CloudSyncMonitor.shared
     private let defaultPatterns: [PaperPattern] = [.blank, .grid, .lined]
 
     private var settings: AppSettings {
@@ -27,9 +28,23 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        Text("System follows your device. Your pages keep their own paper colour.")
+                        Text("System follows your device. Your pages keep their own paper color.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                    Section("Notebooks") {
+                        Picker("Sort by", selection: $sort) {
+                            ForEach(NotebookSort.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        Button(action: syncNow) {
+                            LabeledContent {
+                                if sync.isSyncing { ProgressView() }
+                            } label: {
+                                Text("Sync with iCloud")
+                                Text(syncStatus).foregroundStyle(Brand.muted)
+                            }
+                        }
+                        .disabled(sync.isSyncing)
                     }
                     Section("Apple Pencil") {
                         Toggle("Allow finger drawing", isOn: settingBinding(\.allowsFingerDrawing))
@@ -79,9 +94,17 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    Section("About") {
-                        LabeledContent("Version", value: appVersion)
-                        LabeledContent("Platform", value: "iPadOS 18+")
+                    Section("Help") {
+                        NavigationLink { FeedbackView() } label: {
+                            Label("Feedback", systemImage: "bubble.left.and.bubble.right")
+                        }
+                        NavigationLink { AboutView() } label: {
+                            LabeledContent {
+                                Text(appVersion)
+                            } label: {
+                                Label("About", systemImage: "info.circle")
+                            }
+                        }
                     }
                 }
                 .listRowBackground(Brand.card)
@@ -89,12 +112,23 @@ struct SettingsView: View {
             .brandBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .tabRootBar()
+            .task { sync.refreshAccountStatus() }
         }
+    }
+
+    private var syncStatus: String {
+        if sync.iCloudUnavailable { return "Sign in to iCloud on this device to sync your notebooks." }
+        if sync.isSyncing { return "Syncing…" }
+        if let error = sync.lastErrorMessage { return "Last sync failed: \(error)" }
+        if let date = sync.lastImportDate { return "Up to date, \(date.formatted(date: .omitted, time: .shortened))" }
+        return "Your notebooks sync automatically."
+    }
+
+    /// Saves anything pending, which starts an upload, and checks the account again.
+    private func syncNow() {
+        try? modelContext.save()
+        sync.refreshAccountStatus()
     }
 
     private func settingBinding<Value>(_ keyPath: ReferenceWritableKeyPath<AppSettings, Value>) -> Binding<Value> {

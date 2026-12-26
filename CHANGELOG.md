@@ -7,6 +7,15 @@ Store "What's New" text. Use `## [x.y]` headers and `- ` bullet lines.
 
 ## [Unreleased]
 
+## [1.9]
+
+- iCloud sync is fixed: your notebooks, pages, favorites, tags and voice memos now stay up to date on your iPad and iPhone.
+- New bottom navigation: Notebooks, Favorites, Tags and Settings.
+- The new Tags tab groups your notebooks by tag, wherever they are stored.
+- A cleaner home screen: search sits at the top, with Import and New beside it on iPad.
+- Settings now holds the theme, sort order, iCloud sync, Feedback and About.
+- The light theme uses the LahLah Ember colors: warm paper, white cards and ember buttons.
+
 ## [1.8]
 
 - A new look in the LahLah family style: warm paper, dark ink and an ember accent, in light and dark.
